@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Name Generator</title>
+  <meta name="description" content="Brainstorm character names built from phonetic rules.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238a4b2a'/%3E%3Ctext x='16' y='23' font-size='20' font-family='Georgia,serif' text-anchor='middle' fill='white'%3E%C9%99%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Name Generator</h1>
+    <p class="tagline">Character names built from sounds and syllable rules.</p>
+  </header>
+
+  <p id="storage-warning" class="banner" hidden>
+    This browser won't let the page store data, so saved names will be lost when you close it. Use Export to keep them.
+  </p>
+
+  <main class="layout">
+    <aside class="panel controls" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Settings</h2>
+      <form id="controls-form">
+        <label class="field">
+          <span>Preset</span>
+          <select id="preset"></select>
+          <small id="preset-desc" class="hint"></small>
+        </label>
+
+        <fieldset class="field">
+          <legend>Syllables</legend>
+          <div class="pair">
+            <label>Min <input id="syl-min" type="number" min="1" max="8" inputmode="numeric"></label>
+            <label>Max <input id="syl-max" type="number" min="1" max="8" inputmode="numeric"></label>
+          </div>
+        </fieldset>
+
+        <label class="field">
+          <span>Complexity</span>
+          <input id="complexity" type="range" min="1" max="3" step="1">
+          <small id="complexity-label" class="hint"></small>
+        </label>
+
+        <div class="pair">
+          <label class="field">
+            <span>How many</span>
+            <input id="batch-size" type="number" min="1" max="60" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>Max letters</span>
+            <input id="max-length" type="number" min="0" max="40" inputmode="numeric" title="0 means no limit">
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Starts with</span>
+          <input id="starts-with" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. Ka">
+        </label>
+
+        <label class="field">
+          <span>Seed <small class="hint inline">optional</small></span>
+          <input id="seed" type="text" autocomplete="off" spellcheck="false" placeholder="random">
+          <small class="hint">The same seed and settings always produce the same names.</small>
+        </label>
+
+        <label class="check">
+          <input id="diacritics" type="checkbox">
+          <span>Accents for distinct vowels <small class="hint inline">(é vs è)</small></span>
+        </label>
+
+        <button id="generate-btn" type="submit" class="btn primary">Generate</button>
+        <small class="hint center">or press Enter / Space</small>
+      </form>
+    </aside>
+
+    <section class="results-col" aria-labelledby="results-title">
+      <details class="panel inventory">
+        <summary>
+          <span class="summary-title">Sound inventory</span>
+          <span id="inventory-summary" class="hint"></span>
+        </summary>
+        <div id="chart"></div>
+      </details>
+
+      <div class="results-head">
+        <h2 id="results-title">Names</h2>
+      </div>
+      <p id="status" class="status" role="status" hidden></p>
+      <div id="results" class="results" aria-live="polite"></div>
+    </section>
+
+    <aside class="panel saved" aria-labelledby="saved-heading">
+      <div class="saved-title">
+        <h2 id="saved-heading">Saved <span id="saved-count" class="hint"></span></h2>
+        <div class="saved-io">
+          <button id="export-btn" type="button" class="btn small">Export</button>
+          <button id="import-btn" type="button" class="btn small">Import</button>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+      </div>
+      <div class="saved-tools">
+        <input id="saved-search" type="search" placeholder="Search" aria-label="Search saved names and notes">
+        <select id="saved-sort" aria-label="Sort saved names">
+          <option value="newest">Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="name">A–Z</option>
+        </select>
+      </div>
+      <ul id="saved-list" class="saved-list"></ul>
+      <p class="hint small-print">Saved in this browser only. Export to back up or move to another browser.</p>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Classic scripts (not ES modules) so the page also works when opened straight from disk. Order matters. -->
+  <script src="js/rng.js"></script>
+  <script src="js/phonemes.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/romanize.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/ui/dom.js"></script>
+  <script src="js/ui/controls.js"></script>
+  <script src="js/ui/chart.js"></script>
+  <script src="js/ui/results.js"></script>
+  <script src="js/ui/saved.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Name Generator tests</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem; color-scheme: light dark; }
+    .pass { color: #2a8a3a; }
+    .fail { color: #c03030; }
+    li { margin: 0.15rem 0; }
+    code { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Name Generator tests</h1>
+  <p id="summary">Running…</p>
+  <ul id="list"></ul>
+
+  <script src="js/rng.js"></script>
+  <script src="js/phonemes.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/romanize.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/tests.js"></script>
+  <script>
+    (function () {
+      const started = performance.now();
+      const results = NameGen.tests.run();
+      const failed = results.filter((r) => !r.ok);
+      const list = document.getElementById('list');
+      for (const r of results) {
+        const li = document.createElement('li');
+        li.className = r.ok ? 'pass' : 'fail';
+        li.textContent = `${r.ok ? '✓' : '✗'} ${r.name}`;
+        if (!r.ok) {
+          const code = document.createElement('code');
+          code.textContent = ` ${r.error}`;
+          li.append(code);
+        }
+        list.append(li);
+      }
+      const summary = document.getElementById('summary');
+      summary.className = failed.length ? 'fail' : 'pass';
+      summary.textContent = `${results.length - failed.length} of ${results.length} passed in ${Math.round(performance.now() - started)} ms.`;
+      document.title = `${failed.length ? 'FAIL' : 'PASS'}: Name Generator tests`;
+    })();
+  </script>
+</body>
+</html>
