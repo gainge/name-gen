@@ -16,12 +16,15 @@
     enabledByPreset: {},
   };
   const MAX_BATCH = 60;
+  const MAX_HISTORY = 50;
 
   const $ = (id) => document.getElementById(id);
   const store = NG.storage.createStore();
   const state = {
     settings: loadSettings(),
-    results: [],
+    // Each Generate or Variations click adds a view; Back/Forward move through them like a browser.
+    history: [],
+    historyIndex: -1,
     savedItems: store.loadSaved(),
     savedQuery: '',
     savedSort: 'newest',
@@ -42,8 +45,7 @@
     return Object.keys(preset.consonants).concat(Object.keys(preset.vowels));
   }
 
-  function enabledSounds() {
-    const preset = currentPreset();
+  function enabledSounds(preset = currentPreset()) {
     return state.settings.enabledByPreset[preset.id] || presetSounds(preset);
   }
 
@@ -53,50 +55,101 @@
     if ('presetId' in patch) renderInventory();
   }
 
-  function engineOptions() {
+  function engineOptions(preset = currentPreset()) {
     const s = state.settings;
     return {
-      preset: currentPreset(),
+      preset,
       settings: s,
-      enabled: enabledSounds(),
+      enabled: enabledSounds(preset),
       count: Math.min(MAX_BATCH, Math.max(1, s.batchSize || DEFAULTS.batchSize)),
       exclude: state.savedItems.map((i) => i.spelling),
     };
   }
 
-  function showStatus(result, kind) {
-    const status = $('status');
-    if (result.error) {
-      status.textContent = result.error;
-    } else if (result.shortfall > 0) {
-      const found = result.names.length;
-      const hint = state.settings.startsWith ? 'Try a shorter "starts with" or enable more sounds.' : 'Try loosening the settings or enabling more sounds.';
-      status.textContent = `Only found ${found} ${kind} that fit the current settings. ${hint}`;
-    } else {
-      status.textContent = '';
+  function statusText(result, kind, settings) {
+    if (result.error) return result.error;
+    if (result.shortfall <= 0) return '';
+    const hint = settings.startsWith ? 'Try a shorter "starts with" or enable more sounds.' : 'Try loosening the settings or enabling more sounds.';
+    return `Only found ${result.names.length} ${kind} that fit the current settings. ${hint}`;
+  }
+
+  function setStatus(text) {
+    $('status').textContent = text;
+    $('status').hidden = !text;
+  }
+
+  function currentView() {
+    return state.history[state.historyIndex] || { title: 'Names', names: [], status: '' };
+  }
+
+  function pushView(view) {
+    state.history = state.history.slice(0, state.historyIndex + 1);
+    state.history.push(view);
+    if (state.history.length > MAX_HISTORY) state.history.shift();
+    state.historyIndex = state.history.length - 1;
+    renderView();
+  }
+
+  function goHistory(delta) {
+    const next = state.historyIndex + delta;
+    if (next < 0 || next >= state.history.length) return;
+    state.historyIndex = next;
+    renderView();
+  }
+
+  function renderView() {
+    const view = currentView();
+    $('results-title').textContent = view.title;
+    setStatus(view.status);
+    $('back-btn').disabled = state.historyIndex <= 0;
+    $('forward-btn').disabled = state.historyIndex >= state.history.length - 1;
+    $('history-pos').textContent = state.history.length > 1 ? `${state.historyIndex + 1} of ${state.history.length}` : '';
+    renderResults();
+  }
+
+  // A run that found nothing doesn't become a history step, so it can't push good results out of reach;
+  // its message is shown over the results already on screen.
+  function showResult(result, kind, settings, title, leading) {
+    const status = statusText(result, kind, settings);
+    if (result.names.length === 0) {
+      setStatus(status);
+      return false;
     }
-    status.hidden = !status.textContent;
+    pushView({ title, names: leading.concat(result.names), status, hasBase: leading.length > 0 });
+    return true;
   }
 
   function generate() {
     const opts = engineOptions();
     opts.seed = state.settings.seed || undefined;
-    const result = NG.generator.generateBatch(opts);
-    state.results = result.names;
-    $('results-title').textContent = 'Names';
-    showStatus(result, 'names');
-    renderResults();
+    showResult(NG.generator.generateBatch(opts), 'names', opts.settings, 'Names', []);
   }
 
+  // Variations use the base name's own preset so they keep its sound, whatever is selected now.
   function vary(base) {
-    const opts = engineOptions();
+    const preset = NG.presets.byId[base.presetId] || currentPreset();
+    const opts = engineOptions(preset);
+    const prefix = NG.romanize.normalize(opts.settings.startsWith || '');
+    // A prefix the base doesn't share would reject every variation, so it only applies when the base matches.
+    if (prefix && !NG.romanize.normalize(base.spelling).startsWith(prefix)) {
+      opts.settings = Object.assign({}, opts.settings, { startsWith: '' });
+    }
     opts.seed = state.settings.seed ? `${state.settings.seed}:${base.spelling}` : undefined;
     const result = NG.generator.generateVariations(base, opts);
-    state.results = [base].concat(result.names);
-    $('results-title').textContent = `Variations of ${base.spelling}`;
-    showStatus(result, 'variations');
-    renderResults();
-    $('results-title').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const suffix = preset.id === state.settings.presetId ? '' : ` (${preset.name})`;
+    if (showResult(result, 'variations', opts.settings, `Variations of ${base.spelling}${suffix}`, [base])) {
+      $('results-title').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  function savedToName(item) {
+    return {
+      id: item.id,
+      presetId: item.presetId,
+      syllables: item.syllables.map((syl) => syl.slice()),
+      ipa: item.ipa,
+      spelling: item.spelling,
+    };
   }
 
   function savedKeys() {
@@ -109,7 +162,9 @@
 
   function renderResults() {
     const keys = savedKeys();
-    NG.ui.results.render($('results'), state.results, {
+    const view = currentView();
+    NG.ui.results.render($('results'), view.names, {
+      isBase: (i) => !!view.hasBase && i === 0,
       isSaved: (n) => keys.has(NG.romanize.normalize(n.spelling)),
       onSave: (n) => {
         state.savedItems = [store.addSaved(n)].concat(state.savedItems);
@@ -143,6 +198,8 @@
       },
       onSpeak: (item) => NG.speech.speak(item.spelling),
       onCopy: (item) => copy(item.spelling),
+      canVary: (item) => NG.generator.isWellFormed(item.syllables),
+      onVary: (item) => vary(savedToName(item)),
     });
   }
 
@@ -207,6 +264,8 @@
   function init() {
     NG.ui.controls.init({ settings: state.settings, onChange: updateSettings, onGenerate: generate });
     bindSavedPanel();
+    $('back-btn').addEventListener('click', () => goHistory(-1));
+    $('forward-btn').addEventListener('click', () => goHistory(1));
     $('storage-warning').hidden = store.persistent;
     document.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target)) {

@@ -85,6 +85,11 @@
 
       <div class="results-head">
         <h2 id="results-title">Names</h2>
+        <nav class="history-nav" aria-label="Results history">
+          <button id="back-btn" type="button" class="icon-btn" title="Back to previous results" aria-label="Back to previous results" disabled>←</button>
+          <span id="history-pos" class="hint"></span>
+          <button id="forward-btn" type="button" class="icon-btn" title="Forward" aria-label="Forward" disabled>→</button>
+        </nav>
       </div>
       <p id="status" class="status" role="status" hidden></p>
       <div id="results" class="results" aria-live="polite"></div>

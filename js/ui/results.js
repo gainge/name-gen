@@ -2,10 +2,12 @@
 (function (NG) {
   'use strict';
 
-  function card(name, h) {
+  function card(name, index, h) {
     const { el, iconButton } = NG.ui.dom;
     const saved = h.isSaved(name);
-    return el('article', { class: 'card' },
+    const base = h.isBase(index);
+    return el('article', { class: `card${base ? ' base' : ''}` },
+      base ? el('span', { class: 'badge' }, 'Original') : null,
       el('div', { class: 'spelling', lang: 'und' }, name.spelling),
       el('div', { class: 'ipa' }, name.ipa),
       el('div', { class: 'card-actions' },
@@ -18,7 +20,7 @@
   }
 
   function render(container, names, handlers) {
-    container.replaceChildren(...names.map((n) => card(n, handlers)));
+    container.replaceChildren(...names.map((n, i) => card(n, i, handlers)));
   }
 
   NG.ui.results = { render };

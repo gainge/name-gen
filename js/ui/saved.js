@@ -52,6 +52,9 @@
         el('div', { class: 'saved-actions' },
           NG.speech.supported ? iconButton('Speak (approximate)', '🔊', () => h.onSpeak(item)) : null,
           iconButton('Copy', '⧉', () => h.onCopy(item)),
+          h.canVary(item)
+            ? iconButton('Variations of this name', '↻', () => h.onVary(item))
+            : iconButton('No sound data for this name, so it has no variations', '↻', null, { disabled: true }),
           iconButton('Delete', '✕', () => h.onDelete(item), { class: 'icon-btn danger' }))),
       el('div', { class: 'meta' }, [preset ? preset.name : null, formatDate(item.createdAt)].filter(Boolean).join(' · ')),
       notes);

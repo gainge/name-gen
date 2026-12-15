@@ -233,6 +233,15 @@
     return syllables;
   }
 
+  // True when syllables are usable as a variation base: known sounds, one vowel per syllable.
+  // Saved names imported from elsewhere may lack this data.
+  function isWellFormed(syllables) {
+    return Array.isArray(syllables) && syllables.length > 0 && syllables.every((syl) =>
+      Array.isArray(syl)
+      && syl.every((ipa) => typeof ipa === 'string' && ph(ipa))
+      && syl.filter((ipa) => ph(ipa).type === 'V').length === 1);
+  }
+
   function genWord(ctx, rng, count) {
     const syllables = [];
     for (let i = 0; i < count; i++) {
@@ -354,6 +363,6 @@
 
   NG.generator = {
     generateBatch, generateVariations, buildContext, normalizeSettings,
-    formatIpa, splitSyllable, wordOk, COMPLEXITY_TEMPLATES,
+    formatIpa, splitSyllable, wordOk, isWellFormed, COMPLEXITY_TEMPLATES,
   };
 })(globalThis.NameGen = globalThis.NameGen || {});

@@ -23,6 +23,10 @@ The **Sound inventory** chart turns individual sounds on or off for the current 
 
 A **seed** makes generation repeatable: the same seed and settings always give the same names.
 
+**Variations** (↻, on any result or saved name) keep most of a name and change one syllable, or add or drop one. They always use the name's own preset, so a saved Soft name keeps sounding soft even when another preset is selected.
+
+**← / →** next to the results heading step back and forward through earlier batches and variation lists, like a browser. Starting a new batch from an earlier step discards the steps after it. History lasts for the current visit only.
+
 ## Code layout
 
 Plain JavaScript, no build step. Files are classic scripts rather than ES modules because Chrome refuses to load modules from `file://`, and opening the file directly is a goal. Each file adds one namespace to `window.NameGen`, so the `<script>` order in `index.html` is the dependency order.

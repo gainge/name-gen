@@ -116,6 +116,16 @@
     }
   });
 
+  test('variation bases must have usable sound data', () => {
+    const ok = NG.generator.isWellFormed;
+    assert(ok([['k', 'a'], ['l', 'e', 'n']]), 'normal name');
+    assert(!ok([]), 'no syllables');
+    assert(!ok(undefined), 'missing');
+    assert(!ok([['k', 't']]), 'syllable without a vowel');
+    assert(!ok([['k', 'a', 'i']]), 'two vowels in a syllable');
+    assert(!ok([['k', '@']]), 'unknown symbol');
+  });
+
   test('IPA marks stress in place of the syllable break', () => {
     eq(NG.generator.formatIpa([['k', 'a'], ['t', 'a'], ['n', 'a']], 1), '/kaˈta.na/', 'penultimate');
     eq(NG.generator.formatIpa([['k', 'a'], ['t', 'a']], 0), '/ˈka.ta/', 'initial');
